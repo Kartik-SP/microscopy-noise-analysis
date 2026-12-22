@@ -1,0 +1,141 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,float}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+% Upload the named PNG files to the project root to include the figures.
+% The report also compiles without the PNGs.
+\newcommand{\researchfigure}[2]{%
+  \IfFileExists{#1}{%
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=0.78\linewidth,height=4.2cm,keepaspectratio]{#1}
+      \caption{#2}
+    \end{figure}%
+  }{}%
+}
+
+\title{\textbf{Impact of Gaussian Noise and Denoising Techniques on Fluorescence Microscopy Image Segmentation}}
+\author{Kartik Singh Panwar \\
+\small Department of Computer Engineering, Poornima University, Jaipur, India}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Noise in fluorescence microscopy images can affect image quality and make it difficult to identify biological structures such as cell nuclei. This study investigates the effect of Gaussian noise on microscopy images and compares Gaussian and median filters. Different levels of Gaussian noise were added to images from the Cells3D dataset. Image reconstruction was evaluated using Mean Squared Error (MSE), while segmentation consistency was evaluated using Intersection over Union (IoU) and Dice Similarity Coefficient (DSC). Experiments were also conducted across five depth slices. Both filtering techniques improved image reconstruction and segmentation consistency, with Gaussian filtering performing better under the tested conditions.
+\end{abstract}
+
+\section{Introduction}
+Fluorescence microscopy is a technique used to observe biological structures such as cell membranes and nuclei. Microscopy images may contain noise, which can reduce image quality and affect further image processing.
+
+Image segmentation separates important regions of an image from its background. In microscopy, segmentation can be used to identify nuclei for further biological analysis. The objective of this project is to understand how increasing noise affects microscopy image segmentation and whether denoising techniques can reduce its impact.
+
+\section{Methodology}
+\textbf{Dataset and preprocessing.} The Cells3D dataset from scikit-image \cite{cells} contains 60 depth slices with two fluorescence channels, representing cell membranes and nuclei. Each image has a resolution of $256\times256$ pixels. The dataset was normalized together to an intensity range of 0--255. The nuclei channel was selected for the experiments.
+
+\textbf{Noise simulation and denoising.} Gaussian noise was introduced at standard deviations of 10, 25 and 50. Two filters were applied to each noisy image. Gaussian filtering smooths an image using weighted averages of neighboring pixels, while median filtering replaces a pixel with the median of its neighborhood \cite{scipy}.
+
+\textbf{Segmentation.} Otsu thresholding \cite{otsu} was used to generate binary masks for each image. The segmentation mask generated from the original image was used as the reference. The masks from noisy and filtered images were compared with this reference.
+
+\subsection*{Evaluation metrics}
+Mean Squared Error (MSE) measures the difference between original ($I$) and processed ($P$) pixel intensities. IoU and DSC measure the overlap between the reference mask ($A$) and processed mask ($B$).
+\[
+\mathrm{MSE}=\frac{1}{N}\sum_{i=1}^{N}(I_i-P_i)^2,\qquad
+\mathrm{IoU}=\frac{|A\cap B|}{|A\cup B|},\qquad
+\mathrm{DSC}=\frac{2|A\cap B|}{|A|+|B|}
+\]
+Lower MSE and higher IoU/DSC indicate better reconstruction and greater agreement with the reference, respectively.
+
+\subsection*{Experimental setup}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Channel & Nuclei (channel 1) \\
+Noise standard deviation ($\sigma$) & 10, 25, 50 \\
+Random seed & 45 \\
+Gaussian filter sigma & 1 \\
+Median filter size & $3\times3$ \\
+Segmentation & Otsu thresholding \\
+Single-slice evaluation & Depth 35 \\
+Multi-slice evaluation & Depths 10, 20, 30, 40, 50 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Experimental Results}
+
+\subsection{Image reconstruction analysis}
+\begin{table}[H]
+\centering
+\caption{MSE at different noise levels (depth 35).}
+\begin{tabular}{rrrr}
+\toprule
+Noise $\sigma$ & No Filter & Gaussian Filter & Median Filter \\
+\midrule
+10 & 96.00 & \textbf{42.10} & 49.81 \\
+25 & 507.15 & \textbf{84.46} & 137.88 \\
+50 & 1681.05 & \textbf{259.73} & 399.96 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Both filters reduced the reconstruction error, but Gaussian filtering produced lower MSE at every tested noise level. At sigma 50, Gaussian filtering reduced MSE by approximately 84.55\%.
+\researchfigure{mse_comparison.png}{MSE comparison at different noise levels.}
+
+\subsection{Segmentation analysis}
+\begin{table}[H]
+\centering
+\caption{IoU at different noise levels (depth 35).}
+\begin{tabular}{rrrr}
+\toprule
+Noise $\sigma$ & No Filter & Gaussian Filter & Median Filter \\
+\midrule
+10 & 0.7964 & \textbf{0.8706} & 0.8649 \\
+25 & 0.5586 & \textbf{0.8136} & 0.7654 \\
+50 & 0.4008 & \textbf{0.6569} & 0.5954 \\
+\bottomrule
+\end{tabular}
+\end{table}
+IoU decreased with increasing noise. Both filters improved segmentation consistency. At sigma 25, Gaussian filtering increased IoU from 0.5586 to 0.8136 and DSC from 0.7168 to 0.8972.
+\researchfigure{iou_comparison.png}{IoU comparison at different noise levels.}
+
+\subsection{Multi-slice evaluation}
+\begin{table}[H]
+\centering
+\caption{Mean IoU across five depth slices.}
+\begin{tabular}{rrrr}
+\toprule
+Noise $\sigma$ & No Filter & Gaussian Filter & Median Filter \\
+\midrule
+10 & 0.5223 & \textbf{0.7273} & 0.6870 \\
+25 & 0.3659 & \textbf{0.5856} & 0.4888 \\
+50 & 0.2728 & \textbf{0.4212} & 0.3821 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Gaussian filtering achieved the highest average IoU across all tested noise levels. Segmentation consistency also varied considerably between different depths.
+\researchfigure{mean_iou_error_bars.png}{Mean IoU across five slices. Error bars show one standard deviation, not confidence intervals.}
+
+\section{Discussion}
+Increasing Gaussian noise reduced image quality and changed the segmentation masks. Both filtering techniques improved reconstruction and agreement with the reference mask. Gaussian filtering performed better in this experiment, possibly because Gaussian smoothing is effective at reducing the simulated noise.
+
+Depth slices 30 and 40 showed relatively high segmentation consistency, while depth 50 was more sensitive to noise. Differences in image intensity, contrast or the distribution of nuclei may contribute to this variation, but the exact cause requires further investigation.
+
+\section{Limitations}
+Only one biological sample was evaluated, and a fixed random seed was used in the quantitative experiments. The noise was artificially generated. The reference masks were obtained using Otsu thresholding rather than manual annotation, so IoU and DSC measure segmentation consistency, not absolute biological accuracy.
+
+\section{Conclusion}
+Both Gaussian and median filtering reduced reconstruction error and improved segmentation consistency. Gaussian filtering achieved better results across the tested noise levels and depth slices. Future work could include additional biological samples, different noise models, multiple random seeds and advanced denoising techniques.
+
+\begin{thebibliography}{9}
+\bibitem{cells} scikit-image, Cells3D dataset, \href{https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.cells3d}{scikit-image data documentation}.
+\bibitem{scipy} SciPy, Multidimensional image processing, \href{https://docs.scipy.org/doc/scipy/reference/ndimage.html}{SciPy ndimage documentation}.
+\bibitem{otsu} N. Otsu, A Threshold Selection Method from Gray-Level Histograms, \textit{IEEE Transactions on Systems, Man, and Cybernetics}, vol. 9, no. 1, pp. 62--66, 1979. \href{https://doi.org/10.1109/TSMC.1979.4310076}{DOI: 10.1109/TSMC.1979.4310076}.
+\end{thebibliography}
+
+\textbf{GitHub repository:} \url{https://github.com/Kartik-SP/microscopy-noise-analysis}
+
+\end{document}
